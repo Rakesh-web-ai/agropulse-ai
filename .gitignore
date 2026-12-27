@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django local state & collected static artifacts
+db.sqlite3
+staticfiles/
+.env
+*.log

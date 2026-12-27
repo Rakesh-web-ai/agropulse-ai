@@ -1,0 +1,223 @@
+{
+  "version": "2.0.0",
+  "trained_at": "2026-12-27T11:51:55.797901+00:00",
+  "dataset_rows": 2200,
+  "train_rows": 1760,
+  "test_rows": 440,
+  "num_classes": 22,
+  "champion_name": "Random Forest",
+  "metrics": {
+    "Random Forest": {
+      "name": "Random Forest",
+      "family": "Bagging Ensemble",
+      "uses_scaler": false,
+      "description": "220 decorrelated decision trees aggregating gini-impurity splits.",
+      "accuracy": 0.995455,
+      "f1_macro": 0.995452,
+      "precision_weighted": 0.995671,
+      "recall_weighted": 0.995455,
+      "cv_mean": 0.995909,
+      "cv_std": 0.00265,
+      "cv_scores": [
+        0.995455,
+        0.993182,
+        1.0,
+        0.997727,
+        0.993182
+      ],
+      "fit_ms": 779.26,
+      "inference_batch_ms": 23.44
+    },
+    "Extra Trees": {
+      "name": "Extra Trees",
+      "family": "Randomized Ensemble",
+      "uses_scaler": false,
+      "description": "Extremely randomized split thresholds reducing variance on continuous soil sensors.",
+      "accuracy": 0.995455,
+      "f1_macro": 0.995452,
+      "precision_weighted": 0.995671,
+      "recall_weighted": 0.995455,
+      "cv_mean": 0.993182,
+      "cv_std": 0.003214,
+      "cv_scores": [
+        0.990909,
+        0.997727,
+        0.995455,
+        0.988636,
+        0.993182
+      ],
+      "fit_ms": 478.22,
+      "inference_batch_ms": 32.57
+    },
+    "HistGradientBoosting": {
+      "name": "HistGradientBoosting",
+      "family": "Gradient Boosting",
+      "uses_scaler": false,
+      "description": "Native scikit-learn histogram-binned gradient boosted decision trees.",
+      "accuracy": 0.988636,
+      "f1_macro": 0.988612,
+      "precision_weighted": 0.989571,
+      "recall_weighted": 0.988636,
+      "cv_mean": 0.991818,
+      "cv_std": 0.005102,
+      "cv_scores": [
+        0.986364,
+        0.986364,
+        0.997727,
+        0.997727,
+        0.990909
+      ],
+      "fit_ms": 24370.79,
+      "inference_batch_ms": 619.08
+    },
+    "LightGBM": {
+      "name": "LightGBM",
+      "family": "Gradient Boosting",
+      "uses_scaler": false,
+      "description": "Leaf-wise histogram gradient boosting optimized for tabular multi-class accuracy.",
+      "accuracy": 0.990909,
+      "f1_macro": 0.990842,
+      "precision_weighted": 0.991342,
+      "recall_weighted": 0.990909,
+      "cv_mean": 0.990455,
+      "cv_std": 0.00265,
+      "cv_scores": [
+        0.993182,
+        0.988636,
+        0.990909,
+        0.986364,
+        0.993182
+      ],
+      "fit_ms": 4584.95,
+      "inference_batch_ms": 280.6
+    },
+    "SVM (RBF)": {
+      "name": "SVM (RBF)",
+      "family": "Kernel Margin",
+      "uses_scaler": true,
+      "description": "RBF kernel Support Vector Classifier wrapped with leak-free StandardScaler.",
+      "accuracy": 0.988636,
+      "f1_macro": 0.988674,
+      "precision_weighted": 0.989571,
+      "recall_weighted": 0.988636,
+      "cv_mean": 0.988182,
+      "cv_std": 0.003636,
+      "cv_scores": [
+        0.984091,
+        0.990909,
+        0.988636,
+        0.984091,
+        0.993182
+      ],
+      "fit_ms": 197.98,
+      "inference_batch_ms": 23.62
+    },
+    "Decision Tree": {
+      "name": "Decision Tree",
+      "family": "Tree Baseline",
+      "uses_scaler": false,
+      "description": "Single CART decision tree baseline for interpretability comparison.",
+      "accuracy": 0.979545,
+      "f1_macro": 0.979423,
+      "precision_weighted": 0.980598,
+      "recall_weighted": 0.979545,
+      "cv_mean": 0.987727,
+      "cv_std": 0.006833,
+      "cv_scores": [
+        0.981818,
+        0.993182,
+        0.993182,
+        0.977273,
+        0.993182
+      ],
+      "fit_ms": 13.66,
+      "inference_batch_ms": 1.03
+    },
+    "KNN (Weighted)": {
+      "name": "KNN (Weighted)",
+      "family": "Instance-Based",
+      "uses_scaler": true,
+      "description": "Distance-weighted 5-nearest neighbors in standardized 7D agro-climatic space.",
+      "accuracy": 0.981818,
+      "f1_macro": 0.981609,
+      "precision_weighted": 0.982881,
+      "recall_weighted": 0.981818,
+      "cv_mean": 0.975455,
+      "cv_std": 0.009022,
+      "cv_scores": [
+        0.975,
+        0.979545,
+        0.986364,
+        0.959091,
+        0.977273
+      ],
+      "fit_ms": 6.58,
+      "inference_batch_ms": 5.52
+    },
+    "Logistic Regression": {
+      "name": "Logistic Regression",
+      "family": "Linear Probabilistic",
+      "uses_scaler": true,
+      "description": "Multinomial regularized linear baseline with feature standardization.",
+      "accuracy": 0.972727,
+      "f1_macro": 0.972464,
+      "precision_weighted": 0.974022,
+      "recall_weighted": 0.972727,
+      "cv_mean": 0.970909,
+      "cv_std": 0.002227,
+      "cv_scores": [
+        0.968182,
+        0.970455,
+        0.970455,
+        0.975,
+        0.970455
+      ],
+      "fit_ms": 63.95,
+      "inference_batch_ms": 1.31
+    }
+  },
+  "feature_importances": [
+    {
+      "feature": "rainfall",
+      "permutation_importance": 0.1707,
+      "permutation_raw": 0.1748,
+      "gini_importance": 0.2199
+    },
+    {
+      "feature": "humidity",
+      "permutation_importance": 0.313,
+      "permutation_raw": 0.3205,
+      "gini_importance": 0.2164
+    },
+    {
+      "feature": "K",
+      "permutation_importance": 0.1634,
+      "permutation_raw": 0.1673,
+      "gini_importance": 0.1812
+    },
+    {
+      "feature": "P",
+      "permutation_importance": 0.1083,
+      "permutation_raw": 0.1109,
+      "gini_importance": 0.1505
+    },
+    {
+      "feature": "N",
+      "permutation_importance": 0.2269,
+      "permutation_raw": 0.2323,
+      "gini_importance": 0.1035
+    },
+    {
+      "feature": "temperature",
+      "permutation_importance": 0.0071,
+      "permutation_raw": 0.0073,
+      "gini_importance": 0.0751
+    },
+    {
+      "feature": "ph",
+      "permutation_importance": 0.0107,
+      "permutation_raw": 0.0109,
+      "gini_importance": 0.0534
+    }
+  ]
+}

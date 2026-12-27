@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+
+{% block title %}Crop Encyclopedia — AgroPulse AI{% endblock %}
+{% block page_title %}22-Crop Agronomic Encyclopedia{% endblock %}
+{% block page_subtitle %}Empirical NPK, soil pH &amp; climate envelopes mined directly from 2,200 field profiles{% endblock %}
+
+{% block content %}
+<!-- FILTER & COMPARE CONTROLS -->
+<div class="ap-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <input type="text" id="cropSearch" class="form-control ap-input" placeholder="Search crop or botanical name...">
+        </div>
+        <div class="col-md-3">
+            <select id="categoryFilter" class="form-select ap-select">
+                <option value="">All Crop Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5 d-flex justify-content-md-end align-items-center gap-2">
+            <span class="small" style="color: var(--text-secondary);" id="compareStatus">Select any 2 crops to compare side-by-side</span>
+            <button type="button" class="btn-ap-primary btn-sm" id="openCompareBtn" disabled>Compare (0/2)</button>
+        </div>
+    </div>
+</div>
+
+<!-- SIDE-BY-SIDE COMPARATOR PANEL (COLLAPSIBLE) -->
+<div class="ap-card ap-card-glow p-4 mb-4 d-none" id="comparePanel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0" id="compareHeading">Crop-to-Crop Agronomic Comparison</h5>
+            <div class="small" style="color: var(--text-secondary);">Overlaying empirical nutrient &amp; climate means</div>
+        </div>
+        <button type="button" class="btn-ap-ghost btn-sm" id="closeCompareBtn">Close Comparison</button>
+    </div>
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-5" style="height: 290px;">
+            <canvas id="compareRadarChart"></canvas>
+        </div>
+        <div class="col-lg-7">
+            <div class="table-responsive">
+                <table class="ap-table" id="compareTable"></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 22 CROP GRID -->
+<div class="row g-4" id="cropGrid">
+    {% for c in profiles %}
+    <div class="col-md-6 col-xl-4 crop-item" data-name="{{ c.display_name|lower }} {{ c.scientific_name|lower }}" data-category="{{ c.category }}">
+        <div class="ap-card ap-card-interactive h-100 d-flex flex-column justify-content-between overflow-hidden">
+            <div>
+                <div class="crop-hero-banner">
+                    <img src="{{ c.image_url }}"
+                         onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';"
+                         alt="{{ c.display_name }}"
+                         loading="lazy">
+                    <div class="crop-hero-overlay">
+                        <div>
+                            <h5 class="fw-bold mb-0 text-white">{{ c.emoji }} {{ c.display_name }}</h5>
+                            <div class="small fst-italic" style="color: #cbd5e1;">{{ c.scientific_name }}</div>
+                        </div>
+                        <label class="ap-badge ap-badge-neutral" style="cursor: pointer; background: rgba(7,11,16,0.75); color: #f8fafc;">
+                            <input type="checkbox" class="compare-check me-1" value="{{ c.crop }}"> Compare
+                        </label>
+                    </div>
+                </div>
+                <div class="p-4 pb-2">
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    <span class="ap-badge ap-badge-emerald">{{ c.category }}</span>
+                    <span class="ap-badge ap-badge-cyan">{{ c.season }}</span>
+                    <span class="ap-badge ap-badge-amber">Water: {{ c.water_need }}</span>
+                </div>
+
+                <p class="small mb-3" style="color: var(--text-secondary); line-height: 1.5;">{{ c.summary }}</p>
+
+                <div class="row g-2 mb-3 font-mono-num" style="font-size: 0.76rem;">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">N (p25–75)</div>
+                            <div class="fw-bold">{{ c.features.N.p25|floatformat:0 }}–{{ c.features.N.p75|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">P (p25–75)</div>
+                            <div class="fw-bold">{{ c.features.P.p25|floatformat:0 }}–{{ c.features.P.p75|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">K (p25–75)</div>
+                            <div class="fw-bold">{{ c.features.K.p25|floatformat:0 }}–{{ c.features.K.p75|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">Temp °C</div>
+                            <div class="fw-bold">{{ c.features.temperature.p25|floatformat:1 }}–{{ c.features.temperature.p75|floatformat:1 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">Soil pH</div>
+                            <div class="fw-bold">{{ c.features.ph.p25|floatformat:1 }}–{{ c.features.ph.p75|floatformat:1 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                            <div style="color: var(--text-muted);">Rain mm</div>
+                            <div class="fw-bold">{{ c.features.rainfall.p25|floatformat:0 }}–{{ c.features.rainfall.p75|floatformat:0 }}</div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center px-4 pb-4 pt-2 border-top" style="border-color: var(--border-subtle) !important;">
+                <span class="small" style="color: var(--text-muted);">{{ c.soil_type }}</span>
+                <a href="{% url 'studio' %}?crop={{ c.crop }}" class="btn-ap-ghost btn-sm py-1 px-3" style="font-size: 0.78rem;">
+                    Load in Simulator →
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const CROP_PROFILES = {{ profiles_json|safe }};
+const FEATURE_KEYS = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"];
+const FEATURE_LABELS = ["Nitrogen", "Phosphorus", "Potassium", "Temp (°C)", "Humidity (%)", "Soil pH", "Rainfall (mm)"];
+const FEATURE_MAX = { N: 140, P: 145, K: 205, temperature: 44, humidity: 100, ph: 9.9, rainfall: 300 };
+
+let selectedCrops = [];
+let compareChart = null;
+
+function applyCropFilters() {
+    const q = document.getElementById("cropSearch").value.toLowerCase();
+    const cat = document.getElementById("categoryFilter").value;
+    document.querySelectorAll(".crop-item").forEach(card => {
+        const matchQ = card.dataset.name.includes(q);
+        const matchCat = !cat || card.dataset.category === cat;
+        card.style.display = (matchQ && matchCat) ? "" : "none";
+    });
+}
+
+function updateCompareUI() {
+    const btn = document.getElementById("openCompareBtn");
+    btn.textContent = `Compare (${selectedCrops.length}/2)`;
+    btn.disabled = selectedCrops.length !== 2;
+    document.getElementById("compareStatus").textContent =
+        selectedCrops.length === 2 ? "Ready to compare!" : `Select ${2 - selectedCrops.length} more crop(s) to compare`;
+}
+
+function renderComparison() {
+    if (selectedCrops.length !== 2) return;
+    const c1 = CROP_PROFILES.find(p => p.crop === selectedCrops[0]);
+    const c2 = CROP_PROFILES.find(p => p.crop === selectedCrops[1]);
+    if (!c1 || !c2) return;
+
+    document.getElementById("comparePanel").classList.remove("d-none");
+    document.getElementById("compareHeading").textContent = `${c1.emoji} ${c1.display_name} vs. ${c2.emoji} ${c2.display_name}`;
+
+    const palette = window.AgroPulse.getChartPalette();
+    const d1 = FEATURE_KEYS.map(k => Math.round((c1.features[k].mean / FEATURE_MAX[k]) * 100));
+    const d2 = FEATURE_KEYS.map(k => Math.round((c2.features[k].mean / FEATURE_MAX[k]) * 100));
+
+    if (compareChart) compareChart.destroy();
+    compareChart = new Chart(document.getElementById("compareRadarChart").getContext("2d"), {
+        type: "radar",
+        data: {
+            labels: FEATURE_LABELS,
+            datasets: [
+                { label: c1.display_name, data: d1, borderColor: "#10b981", backgroundColor: "rgba(16,185,129,0.2)", borderWidth: 2 },
+                { label: c2.display_name, data: d2, borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.2)", borderWidth: 2 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: { min: 0, max: 100, ticks: { display: false }, grid: { color: palette.grid }, angleLines: { color: palette.grid }, pointLabels: { color: palette.tick } }
+            },
+            plugins: { legend: { labels: { color: palette.text } } }
+        }
+    });
+
+    const table = document.getElementById("compareTable");
+    table.innerHTML = `
+        <thead>
+            <tr>
+                <th>Parameter</th>
+                <th>${c1.emoji} ${c1.display_name} (Mean)</th>
+                <th>${c2.emoji} ${c2.display_name} (Mean)</th>
+                <th>Δ Difference</th>
+            </tr>
+        </thead>
+        <tbody>
+            ${FEATURE_KEYS.map((k, idx) => {
+                const v1 = c1.features[k].mean;
+                const v2 = c2.features[k].mean;
+                const diff = (v1 - v2).toFixed(1);
+                return `<tr>
+                    <td class="fw-semibold">${FEATURE_LABELS[idx]}</td>
+                    <td class="font-mono-num">${v1.toFixed(1)}</td>
+                    <td class="font-mono-num">${v2.toFixed(1)}</td>
+                    <td class="font-mono-num">${diff > 0 ? '+' + diff : diff}</td>
+                </tr>`;
+            }).join("")}
+        </tbody>
+    `;
+    document.getElementById("comparePanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("cropSearch").addEventListener("input", applyCropFilters);
+    document.getElementById("categoryFilter").addEventListener("change", applyCropFilters);
+
+    document.querySelectorAll(".compare-check").forEach(cb => {
+        cb.addEventListener("change", function () {
+            if (this.checked) {
+                if (selectedCrops.length >= 2) {
+                    const dropped = selectedCrops.shift();
+                    const prev = document.querySelector(`.compare-check[value="${dropped}"]`);
+                    if (prev) prev.checked = false;
+                }
+                selectedCrops.push(this.value);
+            } else {
+                selectedCrops = selectedCrops.filter(v => v !== this.value);
+            }
+            updateCompareUI();
+        });
+    });
+
+    document.getElementById("openCompareBtn").addEventListener("click", renderComparison);
+    document.getElementById("closeCompareBtn").addEventListener("click", () => {
+        document.getElementById("comparePanel").classList.add("d-none");
+    });
+});
+</script>
+{% endblock %}

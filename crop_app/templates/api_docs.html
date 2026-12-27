@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}REST API v1 Playground — AgroPulse AI{% endblock %}
+{% block page_title %}RESTful JSON API v1 &amp; Playground{% endblock %}
+{% block page_subtitle %}Structured endpoints for real-time crop inference, model telemetry &amp; agronomic profiles{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- LEFT: ENDPOINTS & CODE SNIPPETS -->
+    <div class="col-lg-5">
+        <div class="ap-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Available API Endpoints</h5>
+            <div class="d-grid gap-2 small">
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-emerald font-mono-num">GET</span>
+                        <code class="font-mono-num">/api/v1/health/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Public service heartbeat, champion model name, and dataset counts.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-cyan font-mono-num">POST</span>
+                        <code class="font-mono-num">/api/v1/predict/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Full XAI prediction: Top-5 probabilities, 8-model consensus, VPD telemetry, OOD anomaly AI &amp; bag calculator.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-cyan font-mono-num">POST</span>
+                        <code class="font-mono-num">/api/v1/counterfactual/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Counterfactual AI solver computing minimum NPK/pH/water shift to target any crop.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-cyan font-mono-num">POST</span>
+                        <code class="font-mono-num">/api/v1/chat/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Context-aware AI Copilot endpoint powering counterfactuals, fertilizer bags, VPD &amp; rotation Q&amp;A.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-emerald font-mono-num">GET</span>
+                        <code class="font-mono-num">/api/v1/models/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">5-Fold CV metrics, holdout F1, latencies &amp; feature importances.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-emerald font-mono-num">GET</span>
+                        <code class="font-mono-num">/api/v1/crops/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Empirical NPK/pH/climate envelopes for all 22 crops.</div>
+                </div>
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="ap-badge ap-badge-emerald font-mono-num">GET</span>
+                        <code class="font-mono-num">/api/v1/history/</code>
+                    </div>
+                    <div style="color: var(--text-secondary);">Authenticated user's recent plot records in JSON.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ap-card p-4">
+            <h5 class="fw-bold mb-2">Sample cURL Request</h5>
+            <pre class="p-3 rounded-3 font-mono-num small mb-0" style="background: #06090e; color: #34d399; overflow-x: auto;">curl -X POST http://127.0.0.1:8000/api/v1/predict/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "N": 90, "P": 42, "K": 43,
+    "temperature": 22.8, "humidity": 82.0,
+    "ph": 6.5, "rainfall": 215.0,
+    "model_name": "{{ champion_name }}",
+    "save": false
+  }'</pre>
+        </div>
+    </div>
+
+    <!-- RIGHT: INTERACTIVE LIVE REQUEST TESTER -->
+    <div class="col-lg-7">
+        <div class="ap-card ap-card-glow p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Interactive Request Playground</h5>
+                    <div class="small" style="color: var(--text-secondary);">Execute live API requests against the local inference engine</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn-ap-ghost btn-sm" onclick="testEndpoint('GET', '{% url 'api_health' %}')">GET /health/</button>
+                    <button type="button" class="btn-ap-ghost btn-sm" onclick="testEndpoint('GET', '{% url 'api_models' %}')">GET /models/</button>
+                </div>
+            </div>
+
+            <label class="form-label small fw-semibold" style="color: var(--text-secondary);">POST /api/v1/predict/ JSON Body</label>
+            <textarea id="apiRequestPayload" rows="8" class="form-control ap-input font-mono-num mb-3" style="font-size: 0.82rem !important;">{
+  "N": 86,
+  "P": 46,
+  "K": 41,
+  "temperature": 23.8,
+  "humidity": 82.0,
+  "ph": 6.4,
+  "rainfall": 235.0,
+  "model_name": "{{ champion_name }}",
+  "save": false
+}</textarea>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button type="button" class="btn-ap-primary" id="sendPredictApiBtn">Send POST /api/v1/predict/</button>
+                <span class="ap-badge ap-badge-neutral font-mono-num" id="apiStatusCode">Ready</span>
+            </div>
+
+            <label class="form-label small fw-semibold" style="color: var(--text-secondary);">JSON Response</label>
+            <pre id="apiResponseViewer" class="p-3 rounded-3 font-mono-num small mb-0" style="background: #06090e; color: #e2e8f0; max-height: 400px; overflow: auto;">Click "Send POST /api/v1/predict/" or one of the GET shortcuts above to inspect live JSON telemetry.</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function testEndpoint(method, url, bodyText = null) {
+    const statusEl = document.getElementById("apiStatusCode");
+    const viewer = document.getElementById("apiResponseViewer");
+    statusEl.textContent = "Fetching...";
+    try {
+        const opts = {
+            method: method,
+            headers: { "X-CSRFToken": window.AgroPulse.getCsrfToken() }
+        };
+        if (method === "POST") {
+            opts.headers["Content-Type"] = "application/json";
+            opts.body = bodyText;
+        }
+        const t0 = performance.now();
+        const resp = await fetch(url, opts);
+        const ms = (performance.now() - t0).toFixed(1);
+        const json = await resp.json();
+        statusEl.textContent = `HTTP ${resp.status} • ${ms} ms`;
+        viewer.textContent = JSON.stringify(json, null, 2);
+    } catch (err) {
+        statusEl.textContent = "Network / JSON Error";
+        viewer.textContent = String(err);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("sendPredictApiBtn").addEventListener("click", function () {
+        const body = document.getElementById("apiRequestPayload").value;
+        testEndpoint("POST", "{% url 'api_predict' %}", body);
+    });
+});
+</script>
+{% endblock %}

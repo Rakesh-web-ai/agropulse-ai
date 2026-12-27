@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}Field History &amp; Analytics — AgroPulse AI{% endblock %}
+{% block page_title %}Field History &amp; Telemetry{% endblock %}
+{% block page_subtitle %}Search saved plots, analyze soil health trends, and export field logs{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Total Logged Plots</span>
+            <span class="ap-kpi-value font-mono-num">{{ total_count }}</span>
+            <span class="ap-kpi-sub">Showing {{ filtered_count }} matching</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Avg. Confidence</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-bright);">{{ avg_confidence }}%</span>
+            <span class="ap-kpi-sub">Across saved runs</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Avg. Soil Health</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-cyan);">{{ avg_soil }}/100</span>
+            <span class="ap-kpi-sub">Agronomic envelope fit</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Starred Priorities</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-amber);">{{ starred_count }}</span>
+            <span class="ap-kpi-sub">Bookmarked plots</span>
+        </div>
+    </div>
+</div>
+
+{% if total_count > 0 %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Recommended Crop Mix</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Distribution across your historical plots</div>
+            <div style="height: 240px;">
+                <canvas id="histDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Soil Health &amp; Confidence Trend</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Latest 15 analyzed plots</div>
+            <div style="height: 240px;">
+                <canvas id="histTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- FILTER BAR -->
+<div class="ap-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <input type="text" name="q" value="{{ query }}" class="form-control ap-input" placeholder="Search field name, crop, model, or notes...">
+        </div>
+        <div class="col-md-3">
+            <select name="crop" class="form-select ap-select">
+                <option value="">All Recommended Crops</option>
+                {% for c in distinct_crops %}
+                <option value="{{ c }}" {% if crop_filter == c %}selected{% endif %}>{{ c|title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="d-flex align-items-center gap-2 small px-2" style="cursor:pointer;">
+                <input type="checkbox" name="starred" value="1" {% if starred_only %}checked{% endif %}>
+                <span>Starred only</span>
+            </label>
+        </div>
+        <div class="col-md-3 d-flex flex-wrap justify-content-md-end gap-2">
+            <button type="submit" class="btn-ap-primary btn-sm">Filter</button>
+            <a href="{% url 'history_list' %}" class="btn-ap-ghost btn-sm">Reset</a>
+            <a href="{% url 'history_export_csv' %}" class="btn-ap-ghost btn-sm">CSV</a>
+            <a href="{% url 'history_export_xlsx' %}" class="btn-ap-ghost btn-sm">Excel (.xlsx)</a>
+        </div>
+    </form>
+</div>
+
+<!-- HISTORY TABLE -->
+<div class="ap-card p-4">
+    {% if records %}
+    <div class="table-responsive">
+        <table class="ap-table">
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Plot / Timestamp</th>
+                    <th>Crop</th>
+                    <th>NPK (kg/ha)</th>
+                    <th>Climate &amp; pH</th>
+                    <th>Confidence</th>
+                    <th>Soil Score</th>
+                    <th>Consensus</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td>
+                        <form action="{% url 'history_toggle_star' r.pk %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn btn-link p-0 text-decoration-none fs-5" style="color: {% if r.is_starred %}#f59e0b{% else %}var(--text-muted){% endif %};" title="Toggle Star">
+                                {% if r.is_starred %}★{% else %}☆{% endif %}
+                            </button>
+                        </form>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ r.field_name|default:"Unnamed Plot" }}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">{{ r.created_at|date:"M d, Y H:i" }} • {{ r.model_used }}</div>
+                    </td>
+                    <td>
+                        <span class="ap-badge ap-badge-emerald">
+                            <img src="{{ r.crop_image_url }}" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="{{ r.crop_display }}" class="crop-thumb-sm" style="width:20px;height:20px;border-radius:50%;">
+                            {{ r.crop_display }}
+                        </span>
+                    </td>
+                    <td class="font-mono-num small">{{ r.n|floatformat:0 }} / {{ r.p|floatformat:0 }} / {{ r.k|floatformat:0 }}</td>
+                    <td class="font-mono-num small" style="color: var(--text-secondary);">
+                        {{ r.temperature|floatformat:1 }}°C • {{ r.humidity|floatformat:0 }}% • pH {{ r.ph|floatformat:1 }} • {{ r.rainfall|floatformat:0 }}mm
+                    </td>
+                    <td class="font-mono-num fw-semibold">{{ r.confidence|floatformat:1 }}%</td>
+                    <td class="font-mono-num">{{ r.soil_health_score|floatformat:1 }}/100</td>
+                    <td class="font-mono-num">{{ r.consensus_count }}/{{ r.total_models }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <a href="{% url 'history_detail' r.pk %}" class="btn-ap-ghost btn-sm py-1 px-2" style="font-size: 0.76rem;">Report</a>
+                            <a href="{% url 'printable_report' r.pk %}" target="_blank" class="btn-ap-ghost btn-sm py-1 px-2" style="font-size: 0.76rem;">PDF</a>
+                            <form action="{% url 'history_delete' r.pk %}" method="post" onsubmit="return confirm('Delete this plot record?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-ap-ghost btn-sm py-1 px-2 text-danger" style="font-size: 0.76rem;">✕</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <h5 class="fw-bold mb-2">No matching field records yet</h5>
+        <p class="small mb-3" style="color: var(--text-secondary);">Run a prediction in the studio to log your first agronomic report.</p>
+        <a href="{% url 'home' %}" class="btn-ap-primary">Launch Prediction Studio</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if total_count > 0 %}
+<script>
+const DIST_LABELS = {{ dist_labels_json|safe }};
+const DIST_VALUES = {{ dist_values_json|safe }};
+const TREND_LABELS = {{ trend_labels_json|safe }};
+const TREND_SCORES = {{ trend_scores_json|safe }};
+const TREND_CONFS = {{ trend_confs_json|safe }};
+
+let distChart = null, trendChart = null;
+
+function renderHistoryCharts() {
+    const palette = window.AgroPulse.getChartPalette();
+    if (distChart) distChart.destroy();
+    distChart = new Chart(document.getElementById("histDistChart").getContext("2d"), {
+        type: "doughnut",
+        data: {
+            labels: DIST_LABELS,
+            datasets: [{
+                data: DIST_VALUES,
+                backgroundColor: ["#10b981", "#38bdf8", "#f59e0b", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#84cc16"],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "64%",
+            plugins: {
+                legend: { position: "right", labels: { color: palette.text, boxWidth: 12, font: { size: 11 } } }
+            }
+        }
+    });
+
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(document.getElementById("histTrendChart").getContext("2d"), {
+        type: "line",
+        data: {
+            labels: TREND_LABELS,
+            datasets: [
+                {
+                    label: "Soil Health Score",
+                    data: TREND_SCORES,
+                    borderColor: "#38bdf8",
+                    backgroundColor: "rgba(56, 189, 248, 0.16)",
+                    fill: true,
+                    tension: 0.32
+                },
+                {
+                    label: "Model Confidence (%)",
+                    data: TREND_CONFS,
+                    borderColor: "#10b981",
+                    tension: 0.32
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: palette.tick, font: { size: 10 } }, grid: { display: false } },
+                y: { min: 0, max: 105, ticks: { color: palette.tick }, grid: { color: palette.grid } }
+            },
+            plugins: {
+                legend: { labels: { color: palette.text, boxWidth: 12 } }
+            }
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    renderHistoryCharts();
+    window.addEventListener("agropulse:theme-change", renderHistoryCharts);
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+
+{% block title %}Batch CSV Lab — AgroPulse AI{% endblock %}
+{% block page_title %}Batch CSV Inference Lab{% endblock %}
+{% block page_subtitle %}Vectorized multi-plot scoring, soil health triage &amp; enriched CSV export{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- UPLOAD & SAMPLE RUNNER -->
+    <div class="col-lg-7">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="fw-bold mb-1">Upload Multi-Plot Soil CSV</h4>
+                    <div class="small" style="color: var(--text-secondary);">
+                        Required columns: <code class="font-mono-num">N, P, K, temperature, humidity, ph, rainfall</code> (optional <code class="font-mono-num">plot_id</code>).
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'batch_sample_csv' %}" class="btn-ap-ghost btn-sm">Sample CSV</a>
+                    <a href="{% url 'batch_sample_xlsx' %}" class="btn-ap-ghost btn-sm">Sample Excel (.xlsx)</a>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="d-grid gap-3">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold" style="color: var(--text-secondary);">CSV File (up to 2,000 plots)</label>
+                        <input type="file" name="csv_file" accept=".csv,text/csv" class="form-control ap-input">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold" style="color: var(--text-secondary);">Inference Pipeline</label>
+                        <select name="model_name" class="form-select ap-select">
+                            {% for m in available_models %}
+                            <option value="{{ m }}" {% if m == champion_name %}selected{% endif %}>
+                                {{ m }}{% if m == champion_name %} ★ Champion{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn-ap-primary">
+                        Process Uploaded CSV
+                    </button>
+                    <button type="submit" name="run_sample" value="1" class="btn-ap-ghost">
+                        ⚡ Run 12-Plot Regional Demo Batch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RECENT BATCH JOBS -->
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Recent Batch Jobs</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Reload previous multi-plot runs</div>
+            {% if recent_jobs %}
+            <div class="d-grid gap-2">
+                {% for job in recent_jobs %}
+                <div class="p-2 px-3 rounded-3 d-flex justify-content-between align-items-center" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-truncate small">{{ job.filename }}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">{{ job.total_rows }} plots • {{ job.model_used }} • {{ job.created_at|date:"M d H:i" }}</div>
+                    </div>
+                    <div class="d-flex gap-1 flex-shrink-0 ms-2">
+                        <a href="{% url 'batch_lab' %}?job={{ job.pk }}" class="btn-ap-ghost btn-sm py-1 px-2" style="font-size: 0.74rem;">View</a>
+                        <a href="{% url 'batch_export_csv' job.pk %}" class="btn-ap-ghost btn-sm py-1 px-2" style="font-size: 0.74rem;">CSV</a>
+                        <a href="{% url 'batch_export_xlsx' job.pk %}" class="btn-ap-ghost btn-sm py-1 px-2" style="font-size: 0.74rem;">XLSX</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="small py-4 text-center" style="color: var(--text-muted);">
+                No batch runs yet. Click <strong>Run 12-Plot Regional Demo Batch</strong> to test immediately!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if batch_result %}
+<!-- BATCH SUMMARY KPI + CHART -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Plots Analyzed</span>
+            <span class="ap-kpi-value font-mono-num">{{ batch_result.total_rows }}</span>
+            <span class="ap-kpi-sub">{{ batch_result.model_used }}</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Mean Confidence</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-bright);">{{ batch_result.avg_confidence }}%</span>
+            <span class="ap-kpi-sub">Ensemble certainty</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Mean Soil Score</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-cyan);">{{ batch_result.avg_soil_score }}/100</span>
+            <span class="ap-kpi-sub">Regional health index</span>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="ap-card ap-kpi h-100">
+            <span class="ap-kpi-label">Amendment Alerts</span>
+            <span class="ap-kpi-value font-mono-num" style="color: var(--accent-amber);">{{ batch_result.flagged_count }}</span>
+            <span class="ap-kpi-sub">Plots needing NPK/pH tuning</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Crop Allocation Breakdown</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Optimal crop mix across batch plots</div>
+            <div style="height: 250px;">
+                <canvas id="batchDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Crop Count Summary</h5>
+                    <div class="small" style="color: var(--text-secondary);">Share of recommended acreage</div>
+                </div>
+                {% if active_job %}
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'batch_export_csv' active_job.pk %}" class="btn-ap-ghost btn-sm">Download CSV</a>
+                    <a href="{% url 'batch_export_xlsx' active_job.pk %}" class="btn-ap-primary btn-sm">Download Excel Table (.xlsx)</a>
+                </div>
+                {% endif %}
+            </div>
+            <div class="d-grid gap-2">
+                {% for d in batch_result.distribution_list %}
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">{{ d.emoji }} {{ d.display_name }}</span>
+                        <span class="font-mono-num">{{ d.count }} plots ({{ d.pct }}%)</span>
+                    </div>
+                    <div class="ap-bar-track" style="height: 7px;">
+                        <div class="ap-bar-fill" style="width: {{ d.pct }}%; background: var(--accent);"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FULL BATCH TABLE -->
+<div class="ap-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0">Per-Plot Inference Matrix</h5>
+        <input type="text" id="batchSearchInput" class="form-control ap-input" style="max-width: 280px;" placeholder="Filter plots or crops...">
+    </div>
+    <div class="table-responsive">
+        <table class="ap-table" id="batchRowsTable">
+            <thead>
+                <tr>
+                    <th>Plot ID</th>
+                    <th>Recommended Crop</th>
+                    <th>Runner-Up</th>
+                    <th>Confidence</th>
+                    <th>Soil Score</th>
+                    <th>N / P / K</th>
+                    <th>pH / Rain</th>
+                    <th>Primary Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in batch_result.rows %}
+                <tr>
+                    <td class="fw-semibold font-mono-num">{{ r.plot_id }}</td>
+                    <td>
+                        <span class="ap-badge ap-badge-emerald">
+                            <img src="{{ r.image_url|default:'/static/crop_app/images/crops/fallback.svg' }}" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="{{ r.display_name }}" class="crop-thumb-sm" style="width:20px;height:20px;border-radius:50%;">
+                            {{ r.display_name }}
+                        </span>
+                    </td>
+                    <td class="small" style="color: var(--text-secondary);">{{ r.alternative_crop }}</td>
+                    <td class="font-mono-num fw-semibold">{{ r.confidence_pct|floatformat:1 }}%</td>
+                    <td class="font-mono-num">{{ r.soil_health_score|floatformat:1 }}/100</td>
+                    <td class="font-mono-num small">{{ r.N }} / {{ r.P }} / {{ r.K }}</td>
+                    <td class="font-mono-num small">{{ r.ph }} / {{ r.rainfall }}mm</td>
+                    <td>
+                        {% if r.primary_action == 'Balanced Optimal' %}
+                        <span class="ap-badge ap-badge-cyan">Balanced Optimal</span>
+                        {% else %}
+                        <span class="ap-badge ap-badge-amber">{{ r.primary_action }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if batch_result %}
+<script>
+const BATCH_LABELS = {{ dist_labels_json|safe }};
+const BATCH_COUNTS = {{ dist_counts_json|safe }};
+let batchChart = null;
+
+function renderBatchChart() {
+    const palette = window.AgroPulse.getChartPalette();
+    if (batchChart) batchChart.destroy();
+    batchChart = new Chart(document.getElementById("batchDistChart").getContext("2d"), {
+        type: "doughnut",
+        data: {
+            labels: BATCH_LABELS,
+            datasets: [{
+                data: BATCH_COUNTS,
+                backgroundColor: ["#10b981", "#38bdf8", "#f59e0b", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#84cc16", "#60a5fa"],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: { legend: { position: "right", labels: { color: palette.text, boxWidth: 12, font: { size: 11 } } } }
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    renderBatchChart();
+    window.addEventListener("agropulse:theme-change", renderBatchChart);
+
+    const searchInput = document.getElementById("batchSearchInput");
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            const q = this.value.toLowerCase();
+            document.querySelectorAll("#batchRowsTable tbody tr").forEach(tr => {
+                tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none";
+            });
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

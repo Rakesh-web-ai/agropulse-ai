@@ -1,0 +1,631 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ intel.crop_info.display_name }} Report — AgroPulse AI{% endblock %}
+{% block page_title %}Agronomic Intelligence &amp; XAI Report{% endblock %}
+{% block page_subtitle %}Plot #{{ record.pk }} • {{ record.field_name|default:"Precision Field Evaluation" }} • {{ record.created_at|date:"M d, Y H:i" }} UTC{% endblock %}
+
+{% block content %}
+<!-- TOP ACTION BAR -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'home' %}?record={{ record.pk }}" class="btn-ap-ghost btn-sm">
+            ← Re-Open in Simulator
+        </a>
+        <a href="{% url 'history_list' %}" class="btn-ap-ghost btn-sm">
+            All Field History
+        </a>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form action="{% url 'history_toggle_star' record.pk %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'history_detail' record.pk %}">
+            <button type="submit" class="btn-ap-ghost btn-sm">
+                {% if record.is_starred %}★ Starred Plot{% else %}☆ Star Plot{% endif %}
+            </button>
+        </form>
+        <a href="{% url 'printable_report' record.pk %}" target="_blank" class="btn-ap-primary btn-sm">
+            🖨️ Print / Export PDF Report
+        </a>
+    </div>
+</div>
+
+<!-- HERO SUMMARY ROW -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="ap-card ap-card-glow p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <span class="ap-badge ap-badge-emerald">Optimal Crop Recommendation</span>
+                    <span class="ap-badge ap-badge-neutral font-mono-num">{{ intel.model_used }}</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3 my-3">
+                    <img src="{{ intel.crop_info.image_url }}"
+                         onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';"
+                         alt="{{ intel.crop_info.display_name }}"
+                         class="crop-thumb-lg">
+                    <div>
+                        <h2 class="fw-bold mb-0 font-display">{{ intel.crop_info.emoji }} {{ intel.crop_info.display_name }}</h2>
+                        <div class="small fst-italic" style="color: var(--text-secondary);">
+                            {{ intel.crop_info.scientific_name }} • {{ intel.crop_info.category }}
+                        </div>
+                    </div>
+                </div>
+
+                <p class="small mb-4" style="color: var(--text-secondary); line-height: 1.55;">
+                    {{ intel.crop_info.summary }}
+                </p>
+
+                <div class="row g-2 mb-4">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 text-center" style="background: var(--bg-subtle);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">SEASON</div>
+                            <div class="fw-semibold" style="font-size: 0.78rem;">{{ intel.crop_info.season }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 text-center" style="background: var(--bg-subtle);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">WATER</div>
+                            <div class="fw-semibold" style="font-size: 0.78rem;">{{ intel.crop_info.water_need }}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 text-center" style="background: var(--bg-subtle);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">CYCLE</div>
+                            <div class="fw-semibold" style="font-size: 0.78rem;">{{ intel.crop_info.cycle_days }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONFIDENCE & SOIL HEALTH SVG RINGS -->
+            <div class="d-flex justify-content-around align-items-center pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ap-ring-wrap" data-ring-pct="{{ intel.confidence_pct }}" data-ring-color="#10b981">
+                        <svg width="96" height="96" viewBox="0 0 96 96">
+                            <circle cx="48" cy="48" r="40" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="8"/>
+                            <circle class="ring-progress" cx="48" cy="48" r="40" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+                        </svg>
+                        <div class="ap-ring-center">
+                            <div class="font-mono-num fw-bold" style="font-size: 1rem;">{{ intel.confidence_pct|floatformat:1 }}%</div>
+                            <div style="font-size: 0.62rem; color: var(--text-muted);">CONF</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ap-ring-wrap" data-ring-pct="{{ intel.soil_health_score }}" data-ring-color="#38bdf8">
+                        <svg width="96" height="96" viewBox="0 0 96 96">
+                            <circle cx="48" cy="48" r="40" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="8"/>
+                            <circle class="ring-progress" cx="48" cy="48" r="40" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+                        </svg>
+                        <div class="ap-ring-center">
+                            <div class="font-mono-num fw-bold" style="font-size: 1rem;">{{ intel.soil_health_score|floatformat:0 }}</div>
+                            <div style="font-size: 0.62rem; color: var(--text-muted);">GRADE {{ intel.soil_grade }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP-5 CANDIDATE PROBABILITIES & RADAR -->
+    <div class="col-lg-7">
+        <div class="row g-4 h-100">
+            <div class="col-md-6">
+                <div class="ap-card p-4 h-100">
+                    <h5 class="fw-bold mb-1">Top-5 Crop Suitability</h5>
+                    <div class="small mb-3" style="color: var(--text-secondary);">Class posterior probabilities</div>
+                    <div class="d-grid gap-3">
+                        {% for item in intel.top_k %}
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center small mb-1">
+                                <span class="fw-semibold d-flex align-items-center gap-2">
+                                    <img src="{{ item.image_url }}" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="{{ item.display_name }}" class="crop-thumb-sm">
+                                    <span>{{ item.display_name }}</span>
+                                </span>
+                                <span class="font-mono-num fw-semibold">{{ item.confidence_pct|floatformat:2 }}%</span>
+                            </div>
+                            <div class="ap-bar-track">
+                                <div class="ap-bar-fill" style="width: {{ item.confidence_pct }}%; background: {% if forloop.first %}var(--accent){% else %}var(--accent-cyan){% endif %};"></div>
+                            </div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">{{ item.tier }} • {{ item.category }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="ap-card p-4 h-100 d-flex flex-column">
+                    <h5 class="fw-bold mb-1">Soil vs. Ideal Envelope</h5>
+                    <div class="small mb-2" style="color: var(--text-secondary);">7D normalized agronomic footprint</div>
+                    <div class="flex-grow-1" style="min-height: 250px;">
+                        <canvas id="resultRadarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- XAI PARAMETER DIAGNOSTICS & FERTILIZER PRESCRIPTIONS -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Explainable Soil &amp; Climate Diagnostics</h5>
+                    <div class="small" style="color: var(--text-secondary);">Input z-score &amp; interquartile [p25–p75] fit against {{ intel.crop_info.sample_count }} empirical samples</div>
+                </div>
+                <span class="ap-badge ap-badge-cyan">{{ intel.soil_grade_label }}</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="ap-table">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Your Input</th>
+                            <th>Ideal Window (p25–p75)</th>
+                            <th>Z-Score</th>
+                            <th>Alignment</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in intel.parameter_diagnostics %}
+                        <tr>
+                            <td class="fw-semibold">{{ d.short }}</td>
+                            <td class="font-mono-num fw-bold">{{ d.user_value }} <span class="small fw-normal text-muted">{{ d.unit }}</span></td>
+                            <td class="font-mono-num small" style="color: var(--text-secondary);">{{ d.ideal_p25 }} – {{ d.ideal_p75 }} {{ d.unit }}</td>
+                            <td class="font-mono-num small">{{ d.z_score|stringformat:"+.2f" }}σ</td>
+                            <td style="min-width: 110px;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="ap-bar-track" style="height:6px;">
+                                        <div class="ap-bar-fill" style="width:{{ d.alignment_score }}%; background:{% if d.alignment_score >= 75 %}var(--accent){% elif d.alignment_score >= 50 %}var(--accent-amber){% else %}var(--accent-rose){% endif %};"></div>
+                                    </div>
+                                    <span class="font-mono-num small">{{ d.alignment_score|floatformat:0 }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                {% if d.status == 'Optimal' %}
+                                    <span class="ap-badge ap-badge-emerald">{{ d.status }}</span>
+                                {% elif 'Slightly' in d.status %}
+                                    <span class="ap-badge ap-badge-amber">{{ d.status }}</span>
+                                {% else %}
+                                    <span class="ap-badge ap-badge-rose">{{ d.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Fertilizer &amp; Field Action Plan</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Precision amendment prescriptions derived from nutrient &amp; pH gaps</div>
+
+            <div class="d-grid gap-2 mb-4">
+                {% for rx in intel.prescriptions %}
+                <div class="p-3 rounded-3" style="background: var(--bg-subtle); border-left: 3px solid {% if rx.severity == 'danger' %}var(--accent-rose){% elif rx.severity == 'warn' %}var(--accent-amber){% elif rx.severity == 'success' %}var(--accent){% else %}var(--accent-cyan){% endif %};">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small">{{ rx.title }}</span>
+                        <span class="ap-badge ap-badge-neutral" style="font-size: 0.68rem;">{{ rx.parameter }}</span>
+                    </div>
+                    <div class="small" style="color: var(--text-secondary);">{{ rx.detail }}</div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <h6 class="fw-bold small text-uppercase mb-2" style="color: var(--text-muted); letter-spacing: 0.06em;">Agronomic Best Practices</h6>
+            <ul class="small ps-3 mb-0" style="color: var(--text-secondary); line-height: 1.55;">
+                {% for tip in intel.crop_info.tips %}
+                <li class="mb-1">{{ tip }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- MICROCLIMATE, ANOMALY AI & FARM ECONOMICS -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">Microclimate &amp; pH Chemistry</h5>
+                <span class="ap-badge ap-badge-cyan font-mono-num">{{ intel.telemetry.vpd_kpa }} kPa VPD</span>
+            </div>
+            <div class="small mb-3" style="color: var(--text-secondary);">
+                {{ intel.telemetry.vpd_status }} • Sat. VP {{ intel.telemetry.sat_vp_kpa }} kPa
+            </div>
+            <div class="p-3 rounded-3 mb-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                <div class="small fw-semibold mb-1">pH Regime: {{ intel.telemetry.ph_regime }} ({{ intel.features.ph }})</div>
+                <div class="small" style="color: var(--text-secondary);">{{ intel.telemetry.ph_note }}</div>
+            </div>
+            <div class="row g-2 font-mono-num" style="font-size: 0.74rem;">
+                {% for k, status in intel.telemetry.bioavailability.items %}
+                <div class="col-6">
+                    <div class="p-2 rounded-3" style="background: var(--bg-subtle);">
+                        <span style="color: var(--text-muted);">{{ k }} Uptake:</span>
+                        <strong class="ms-1">{{ status }}</strong>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">OOD Sensor Anomaly AI</h5>
+                <span class="ap-badge {% if intel.anomaly.severity == 'success' %}ap-badge-emerald{% elif intel.anomaly.severity == 'warn' %}ap-badge-amber{% else %}ap-badge-rose{% endif %}">
+                    {{ intel.anomaly.status }}
+                </span>
+            </div>
+            <div class="small mb-3" style="color: var(--text-secondary);">
+                IsolationForest + Nearest-Crop Manifold Audit
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="p-2 px-3 rounded-3" style="background: var(--bg-subtle);">
+                        <div style="font-size: 0.68rem; color: var(--text-muted);">REALISM SCORE</div>
+                        <div class="font-mono-num fs-4 fw-bold" style="color: var(--accent-bright);">{{ intel.anomaly.realism_score }}/100</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2 px-3 rounded-3" style="background: var(--bg-subtle);">
+                        <div style="font-size: 0.68rem; color: var(--text-muted);">CENTROID DIST</div>
+                        <div class="font-mono-num fs-4 fw-bold">{{ intel.anomaly.nearest_rms_z }}σ</div>
+                    </div>
+                </div>
+            </div>
+            <div class="small" style="color: var(--text-secondary);">{{ intel.anomaly.message }}</div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">Farm Yield &amp; Input Plan</h5>
+                <span class="ap-badge ap-badge-neutral font-mono-num">{{ intel.farm_plan.area_ha }} ha ({{ intel.farm_plan.area_acres }} ac)</span>
+            </div>
+            <div class="small mb-3" style="color: var(--text-secondary);">
+                Sowing {{ intel.farm_plan.sowing_window }} • Harvest {{ intel.farm_plan.harvest_window }}
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="p-2 px-3 rounded-3" style="background: var(--bg-subtle);">
+                        <div style="font-size: 0.68rem; color: var(--text-muted);">EST. YIELD</div>
+                        <div class="font-mono-num fw-bold fs-5" style="color: var(--accent-bright);">{{ intel.farm_plan.yield_t_ha }} t/ha</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2 px-3 rounded-3" style="background: var(--bg-subtle);">
+                        <div style="font-size: 0.68rem; color: var(--text-muted);">TOTAL HARVEST</div>
+                        <div class="font-mono-num fw-bold fs-5" style="color: var(--accent-cyan);">{{ intel.farm_plan.total_harvest_tons }} t</div>
+                    </div>
+                </div>
+            </div>
+            <div class="small font-mono-num" style="color: var(--text-secondary);">
+                <strong>50-kg Bags:</strong>
+                Urea {{ intel.farm_plan.bags.urea_bags }} • DAP {{ intel.farm_plan.bags.dap_bags }} • MOP {{ intel.farm_plan.bags.mop_bags }}
+                <br><strong>Water Deficit:</strong> {{ intel.farm_plan.irrigation_deficit_mm }} mm ({{ intel.farm_plan.irrigation_m3_total }} m³)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- COUNTERFACTUAL TARGET CROP OPTIMIZER & ROTATION AI -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ap-card ap-card-glow p-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">AI Counterfactual Target-Crop Optimizer</h5>
+                    <div class="small" style="color: var(--text-secondary);">Compute the minimum soil &amp; irrigation shift required to switch this plot to any crop</div>
+                </div>
+                <span class="ap-badge ap-badge-cyan">What-If Solver</span>
+            </div>
+
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-sm-8">
+                    <label class="form-label small fw-semibold" style="color: var(--text-secondary);">Desired Target Crop</label>
+                    <select id="cfTargetSelect" class="form-select ap-select">
+                        {% for c in all_crops %}
+                        <option value="{{ c.crop }}" {% if c.crop == 'cotton' %}selected{% endif %}>{{ c.emoji }} {{ c.display_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4 d-grid">
+                    <button type="button" class="btn-ap-primary" id="runCounterfactualBtn">Compute Minimum Shift</button>
+                </div>
+            </div>
+
+            <div id="cfResultBox" class="p-3 rounded-3" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                <div class="small" style="color: var(--text-secondary);">Select any target crop above and click <strong>Compute Minimum Shift</strong> to simulate the exact NPK, pH, and moisture delta path.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">Next-Season Crop Rotation AI</h5>
+                <span class="ap-badge ap-badge-emerald">{{ intel.rotation.current_role }}</span>
+            </div>
+            <div class="small mb-3" style="color: var(--text-secondary);">Recommended follow-on crops ranked by your temperature &amp; pH fit</div>
+            <div class="d-grid gap-2">
+                {% for p in intel.rotation.partners %}
+                <div class="p-3 rounded-3 d-flex justify-content-between align-items-center" style="background: var(--bg-subtle); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="{{ p.image_url }}" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="{{ p.display_name }}" class="crop-thumb-md">
+                        <div>
+                            <div class="fw-bold small">{{ p.display_name }}</div>
+                            <div style="font-size: 0.72rem; color: var(--text-muted);">{{ p.role }} • Sow {{ p.sowing }}</div>
+                        </div>
+                    </div>
+                    <div class="text-end font-mono-num">
+                        <div class="fw-bold small" style="color: var(--accent-bright);">{{ p.climate_fit_pct }}% Fit</div>
+                        {% if p.n_credit_kg_ha %}<div style="font-size: 0.7rem; color: var(--accent-cyan);">+{{ p.n_credit_kg_ha }} kg/ha N</div>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MULTI-MODEL CONSENSUS & BENCHMARK COMPARISON -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="ap-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">8-Pipeline Consensus Verification</h5>
+                    <div class="small" style="color: var(--text-secondary);">Cross-checking this plot across every trained ML family</div>
+                </div>
+                <span class="ap-badge ap-badge-emerald font-mono-num">{{ intel.consensus.count }}/{{ intel.consensus.total }} Agree ({{ intel.consensus.pct }}%)</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="ap-table">
+                    <thead>
+                        <tr>
+                            <th>Pipeline</th>
+                            <th>Family</th>
+                            <th>Prediction</th>
+                            <th>Conf</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for vote in intel.consensus.votes %}
+                        <tr>
+                            <td class="fw-semibold">{{ vote.model }}</td>
+                            <td class="small" style="color: var(--text-secondary);">{{ vote.family }}</td>
+                            <td>
+                                <span class="ap-badge {% if vote.agrees_with_primary %}ap-badge-emerald{% else %}ap-badge-amber{% endif %}">
+                                    {{ vote.emoji }} {{ vote.display_name }}
+                                </span>
+                            </td>
+                            <td class="font-mono-num">{{ vote.confidence_pct|floatformat:1 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ap-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-0">Model Accuracy vs. 5-Fold CV</h5>
+                    <div class="small" style="color: var(--text-secondary);">Generalization benchmark on 2,200 crop profiles</div>
+                </div>
+                <a href="{% url 'model_observatory' %}" class="btn-ap-ghost btn-sm" style="font-size: 0.76rem;">Deep Observatory →</a>
+            </div>
+            <div class="flex-grow-1" style="min-height: 290px;">
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PLOT NOTES EDITOR -->
+<div class="ap-card p-4">
+    <h5 class="fw-bold mb-3">Agronomist Field Notes</h5>
+    <form action="{% url 'history_update_notes' record.pk %}" method="post" class="row g-3 align-items-end">
+        {% csrf_token %}
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold" style="color: var(--text-secondary);">Plot / Field Name</label>
+            <input type="text" name="field_name" value="{{ record.field_name }}" class="form-control ap-input" placeholder="e.g. South Terrace Block 2">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold" style="color: var(--text-secondary);">Field Observations &amp; Follow-up Notes</label>
+            <input type="text" name="notes" value="{{ record.notes }}" class="form-control ap-input" placeholder="Record soil sampling depth, irrigation check, or lab ticket ID...">
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn-ap-primary">Save Notes</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const LABELS = {{ labels|safe }};
+const ACC_VALUES = {{ values|safe }};
+const CV_VALUES = {{ cv_values|safe }};
+const RADAR_DATA = {{ radar_json|safe }};
+const RECORD_FEATURES = {{ features_json|safe }};
+const COUNTERFACTUAL_URL = "{% url 'api_counterfactual' %}";
+const HOME_URL = "{% url 'home' %}";
+
+let barChart = null;
+let radarChart = null;
+
+function animateRings() {
+    document.querySelectorAll(".ap-ring-wrap").forEach(wrap => {
+        const pct = Math.max(0, Math.min(100, parseFloat(wrap.dataset.ringPct) || 0));
+        const circle = wrap.querySelector(".ring-progress");
+        const circumference = 251.3;
+        setTimeout(() => {
+            circle.style.transition = "stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)";
+            circle.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+        }, 80);
+    });
+}
+
+function renderCharts() {
+    const palette = window.AgroPulse.getChartPalette();
+
+    const radarCtx = document.getElementById("resultRadarChart").getContext("2d");
+    if (radarChart) radarChart.destroy();
+    radarChart = new Chart(radarCtx, {
+        type: "radar",
+        data: {
+            labels: RADAR_DATA.labels,
+            datasets: [
+                {
+                    label: "Your Plot",
+                    data: RADAR_DATA.user,
+                    borderColor: "#10b981",
+                    backgroundColor: "rgba(16, 185, 129, 0.24)",
+                    pointBackgroundColor: "#34d399",
+                    borderWidth: 2
+                },
+                {
+                    label: "{{ intel.crop_info.display_name }} Ideal",
+                    data: RADAR_DATA.ideal,
+                    borderColor: "#38bdf8",
+                    backgroundColor: "rgba(56, 189, 248, 0.14)",
+                    pointBackgroundColor: "#38bdf8",
+                    borderDash: [4, 4],
+                    borderWidth: 2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    min: 0, max: 100,
+                    ticks: { display: false },
+                    grid: { color: palette.grid },
+                    angleLines: { color: palette.grid },
+                    pointLabels: { color: palette.tick, font: { size: 11, weight: "600" } }
+                }
+            },
+            plugins: {
+                legend: { position: "bottom", labels: { color: palette.text, boxWidth: 12 } }
+            }
+        }
+    });
+
+    const barCtx = document.getElementById("myChart").getContext("2d");
+    if (barChart) barChart.destroy();
+    barChart = new Chart(barCtx, {
+        type: "bar",
+        data: {
+            labels: LABELS,
+            datasets: [
+                {
+                    label: "Holdout Accuracy (%)",
+                    data: ACC_VALUES,
+                    backgroundColor: "rgba(16, 185, 129, 0.85)",
+                    borderRadius: 6
+                },
+                {
+                    label: "5-Fold CV Mean (%)",
+                    data: CV_VALUES,
+                    backgroundColor: "rgba(56, 189, 248, 0.82)",
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: palette.tick, font: { size: 10 } }, grid: { display: false } },
+                y: {
+                    min: 94, max: 100.2,
+                    ticks: { color: palette.tick, callback: v => v + "%" },
+                    grid: { color: palette.grid }
+                }
+            },
+            plugins: {
+                legend: { labels: { color: palette.text, boxWidth: 12 } }
+            }
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    animateRings();
+    renderCharts();
+    window.addEventListener("agropulse:theme-change", renderCharts);
+
+    window.AgroPulseGetContext = function () {
+        return {
+            source: "{{ record.field_name|default:'Saved Plot'|escapejs }}",
+            features: RECORD_FEATURES,
+            model_name: "{{ intel.model_used|escapejs }}",
+            area_ha: {{ intel.farm_plan.area_ha }}
+        };
+    };
+
+    const cfBtn = document.getElementById("runCounterfactualBtn");
+    const cfBox = document.getElementById("cfResultBox");
+    if (cfBtn && cfBox) {
+        cfBtn.addEventListener("click", async function () {
+            const target = document.getElementById("cfTargetSelect").value;
+            cfBox.innerHTML = '<div class="small">Simulating counterfactual adjustments...</div>';
+            try {
+                const resp = await fetch(COUNTERFACTUAL_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": window.AgroPulse.getCsrfToken()
+                    },
+                    body: JSON.stringify({
+                        ...RECORD_FEATURES,
+                        target_crop: target,
+                        model_name: "{{ intel.model_used|escapejs }}"
+                    })
+                });
+                const cf = await resp.json();
+                if (!resp.ok) {
+                    cfBox.innerHTML = `<div class="small text-danger">${cf.error || "Unable to compute counterfactual."}</div>`;
+                    return;
+                }
+                const qs = new URLSearchParams(cf.proposed_features);
+                qs.set("field_name", `${cf.target_display} Target`);
+                const deltasHtml = cf.deltas.length
+                    ? cf.deltas.map(d => `<span class="ap-badge ap-badge-neutral font-mono-num">${d.label}: ${d.from_val} → ${d.to_val} ${d.unit} (${d.delta > 0 ? '+' : ''}${d.delta})</span>`).join(" ")
+                    : '<span class="small">Current soil parameters already satisfy target crop envelope.</span>';
+
+                cfBox.innerHTML = `
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="fw-bold">${cf.target_emoji} ${cf.target_display} • <span class="font-mono-num">${cf.before_prob_pct}% → ${cf.after_prob_pct}%</span></span>
+                        <span class="ap-badge ap-badge-emerald">${cf.feasibility}</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-3">${deltasHtml}</div>
+                    <a href="${HOME_URL}?${qs.toString()}" class="btn-ap-ghost btn-sm">Open Proposed Soil State in Simulator →</a>
+                `;
+            } catch (err) {
+                cfBox.innerHTML = '<div class="small text-danger">Network error running counterfactual solver.</div>';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

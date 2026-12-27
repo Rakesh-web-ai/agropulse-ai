@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}Model Observatory — AgroPulse AI{% endblock %}
+{% block page_title %}ML Model Observatory{% endblock %}
+{% block page_subtitle %}8-pipeline stratified CV evaluation, permutation feature importance &amp; 22-class confusion matrix{% endblock %}
+
+{% block content %}
+<!-- TOP BANNER -->
+<div class="ap-card ap-card-glow p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="ap-badge ap-badge-emerald mb-2">Production Champion • {{ obs.champion_name }}</span>
+            <h4 class="fw-bold mb-1">Leak-Free Multi-Family Evaluation Suite</h4>
+            <div class="small" style="color: var(--text-secondary);">
+                Trained on <span class="font-mono-num">{{ obs.train_rows }}</span> samples, evaluated on <span class="font-mono-num">{{ obs.test_rows }}</span> stratified holdout plots + 5-fold Stratified CV across <span class="font-mono-num">{{ obs.num_classes }}</span> crops.
+            </div>
+        </div>
+        <form action="{% url 'trigger_retrain' %}" method="post" onsubmit="this.querySelector('button').textContent='Retraining Pipelines...';">
+            {% csrf_token %}
+            <button type="submit" class="btn-ap-ghost">↻ Re-Train &amp; Re-Benchmark</button>
+        </form>
+    </div>
+</div>
+
+<!-- BENCHMARK CHARTS -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Holdout Accuracy vs. 5-Fold CV vs. Macro F1</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Comparative generalization performance across all 8 pipelines</div>
+            <div style="height: 300px;">
+                <canvas id="obsBenchmarkChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Global Feature Importance (XAI)</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Permutation importance on test set vs. tree impurity split share</div>
+            <div style="height: 300px;">
+                <canvas id="obsFeatureChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BENCHMARK METRICS TABLE -->
+<div class="ap-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Pipeline Benchmark Ledger</h5>
+    <div class="table-responsive">
+        <table class="ap-table">
+            <thead>
+                <tr>
+                    <th>Model Pipeline</th>
+                    <th>Algorithm Family</th>
+                    <th>Scaling</th>
+                    <th>5-Fold CV</th>
+                    <th>Holdout Acc</th>
+                    <th>Macro F1</th>
+                    <th>Precision</th>
+                    <th>Fit Time</th>
+                    <th>Batch Latency</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in obs.models %}
+                <tr>
+                    <td class="fw-semibold">
+                        {{ m.name }}
+                        {% if m.is_champion %}<span class="ap-badge ap-badge-emerald ms-1">Champion</span>{% endif %}
+                    </td>
+                    <td class="small" style="color: var(--text-secondary);">{{ m.family }}</td>
+                    <td>
+                        {% if m.uses_scaler %}
+                        <span class="ap-badge ap-badge-cyan">StandardScaler</span>
+                        {% else %}
+                        <span class="ap-badge ap-badge-neutral">Native Scale</span>
+                        {% endif %}
+                    </td>
+                    <td class="font-mono-num fw-bold">{{ m.cv_mean_pct }}% <span class="small fw-normal text-muted">±{{ m.cv_std_pct }}</span></td>
+                    <td class="font-mono-num">{{ m.accuracy_pct }}%</td>
+                    <td class="font-mono-num">{{ m.f1_macro_pct }}%</td>
+                    <td class="font-mono-num">{{ m.precision_pct }}%</td>
+                    <td class="font-mono-num small">{{ m.fit_ms|floatformat:0 }} ms</td>
+                    <td class="font-mono-num small">{{ m.inference_batch_ms|floatformat:1 }} ms</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 22x22 CONFUSION MATRIX & PER-CLASS TABLE -->
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">22×22 Champion Confusion Matrix</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Rows = Actual crop • Columns = Predicted crop (Test set N={{ obs.test_rows }})</div>
+            <div class="cm-grid-wrap" id="confusionMatrixContainer"></div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="ap-card p-4 h-100">
+            <h5 class="fw-bold mb-1">Per-Crop Classification Metrics</h5>
+            <div class="small mb-3" style="color: var(--text-secondary);">Champion holdout precision, recall &amp; F1 score</div>
+            <div class="table-responsive" style="max-height: 540px; overflow-y: auto;">
+                <table class="ap-table">
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>Prec</th>
+                            <th>Recall</th>
+                            <th>F1</th>
+                            <th>N</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in per_class_rows %}
+                        <tr>
+                            <td class="fw-semibold">
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <img src="{{ r.image_url }}" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="{{ r.display_name }}" class="crop-thumb-sm">
+                                    <span>{{ r.display_name }}</span>
+                                </span>
+                            </td>
+                            <td class="font-mono-num">{{ r.precision_pct }}%</td>
+                            <td class="font-mono-num">{{ r.recall_pct }}%</td>
+                            <td class="font-mono-num fw-bold">{{ r.f1_pct }}%</td>
+                            <td class="font-mono-num small text-muted">{{ r.support }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const MODEL_NAMES = {{ model_names_json|safe }};
+const ACC_SCORES = {{ acc_scores_json|safe }};
+const CV_SCORES = {{ cv_scores_json|safe }};
+const F1_SCORES = {{ f1_scores_json|safe }};
+const FEAT_LABELS = {{ feat_labels_json|safe }};
+const FEAT_PERM = {{ feat_perm_json|safe }};
+const FEAT_GINI = {{ feat_gini_json|safe }};
+const CM_DATA = {{ cm_json|safe }};
+const CLASS_LABELS = {{ class_labels_json|safe }};
+
+let benchChart = null, featChart = null;
+
+function renderObservatoryCharts() {
+    const palette = window.AgroPulse.getChartPalette();
+
+    if (benchChart) benchChart.destroy();
+    benchChart = new Chart(document.getElementById("obsBenchmarkChart").getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: MODEL_NAMES,
+            datasets: [
+                { label: "5-Fold CV (%)", data: CV_SCORES, backgroundColor: "#10b981", borderRadius: 5 },
+                { label: "Holdout Acc (%)", data: ACC_SCORES, backgroundColor: "#38bdf8", borderRadius: 5 },
+                { label: "Macro F1 (%)", data: F1_SCORES, backgroundColor: "#a78bfa", borderRadius: 5 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: palette.tick, font: { size: 10 } }, grid: { display: false } },
+                y: { min: 94, max: 100.3, ticks: { color: palette.tick, callback: v => v + "%" }, grid: { color: palette.grid } }
+            },
+            plugins: { legend: { labels: { color: palette.text, boxWidth: 12 } } }
+        }
+    });
+
+    if (featChart) featChart.destroy();
+    featChart = new Chart(document.getElementById("obsFeatureChart").getContext("2d"), {
+        type: "bar",
+        data: {
+            labels: FEAT_LABELS,
+            datasets: [
+                { label: "Permutation Share (%)", data: FEAT_PERM, backgroundColor: "#38bdf8", borderRadius: 5 },
+                { label: "Tree Impurity Share (%)", data: FEAT_GINI, backgroundColor: "#10b981", borderRadius: 5 }
+            ]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { ticks: { color: palette.tick, callback: v => v + "%" }, grid: { color: palette.grid } },
+                y: { ticks: { color: palette.tick, font: { weight: "600" } }, grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: palette.text, boxWidth: 12 } } }
+        }
+    });
+}
+
+function renderConfusionMatrix() {
+    const wrap = document.getElementById("confusionMatrixContainer");
+    let html = '<table class="cm-table"><thead><tr><th></th>';
+    CLASS_LABELS.forEach(lbl => {
+        html += `<th class="cm-col-head">${lbl}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    CM_DATA.forEach((row, rIdx) => {
+        const rowSum = row.reduce((a, b) => a + b, 0) || 1;
+        html += `<tr><th class="cm-row-head">${CLASS_LABELS[rIdx]}</th>`;
+        row.forEach((val, cIdx) => {
+            const isDiag = rIdx === cIdx;
+            const ratio = val / rowSum;
+            let bg = "transparent";
+            let fg = "var(--text-muted)";
+            if (val > 0) {
+                if (isDiag) {
+                    bg = `rgba(16, 185, 129, ${(0.22 + ratio * 0.68).toFixed(2)})`;
+                    fg = "#ffffff";
+                } else {
+                    bg = `rgba(251, 113, 133, ${(0.35 + ratio * 0.55).toFixed(2)})`;
+                    fg = "#ffffff";
+                }
+            }
+            html += `<td style="background:${bg};color:${fg};font-weight:${val > 0 ? 700 : 400};" title="Actual: ${CLASS_LABELS[rIdx]} | Predicted: ${CLASS_LABELS[cIdx]} | Count: ${val}">${val || ""}</td>`;
+        });
+        html += "</tr>";
+    });
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    renderObservatoryCharts();
+    renderConfusionMatrix();
+    window.addEventListener("agropulse:theme-change", renderObservatoryCharts);
+});
+</script>
+{% endblock %}
