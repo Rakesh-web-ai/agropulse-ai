@@ -1,7 +1,7 @@
 import importlib.util
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -102,15 +102,21 @@ WSGI_APPLICATION = 'crop_project.wsgi.application'
 _db_url = os.environ.get('DATABASE_URL', '').strip()
 if _db_url and _db_url.startswith(('postgres://', 'postgresql://')):
     _parsed = urlparse(_db_url)
+    _db_options = {
+        k: v[0]
+        for k, v in parse_qs(_parsed.query).items()
+        if v and k in ('sslmode', 'sslrootcert', 'connect_timeout')
+    }
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': _parsed.path.lstrip('/'),
-            'USER': _parsed.username or '',
-            'PASSWORD': _parsed.password or '',
+            'USER': unquote(_parsed.username or ''),
+            'PASSWORD': unquote(_parsed.password or ''),
             'HOST': _parsed.hostname or 'localhost',
             'PORT': str(_parsed.port or 5432),
             'CONN_MAX_AGE': 600,
+            **({'OPTIONS': _db_options} if _db_options else {}),
         }
     }
 else:
