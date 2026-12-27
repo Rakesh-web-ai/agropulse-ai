@@ -16,6 +16,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN python manage.py collectstatic --noinput
+RUN python crop_app/ml_model.py && python manage.py collectstatic --noinput
 
 CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn crop_project.wsgi:application --bind 0.0.0.0:${PORT} --workers 1 --threads 4 --timeout 120"]

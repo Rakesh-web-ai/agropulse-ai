@@ -13,6 +13,7 @@ os.environ.setdefault("LOKY_MAX_CPU_COUNT", "4")
 
 import numpy as np
 import pandas as pd
+import sklearn
 from lightgbm import LGBMClassifier
 from sklearn.ensemble import (
     ExtraTreesClassifier,
@@ -266,6 +267,7 @@ def train_and_save_all(base_dir: Path | str | None = None) -> dict:
 
     bundle = {
         "version": "2.0.0",
+        "sklearn_version": sklearn.__version__,
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "dataset_rows": int(len(df)),
         "train_rows": int(len(X_train)),

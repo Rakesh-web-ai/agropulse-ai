@@ -100,6 +100,9 @@ WSGI_APPLICATION = 'crop_project.wsgi.application'
 # DATABASE (PostgreSQL via DATABASE_URL or SQLite fallback)
 # ========================
 _db_url = os.environ.get('DATABASE_URL', '').strip()
+if _db_url.lower().startswith('psql '):
+    _db_url = _db_url[5:].strip()
+_db_url = _db_url.strip('\'"')
 if _db_url and _db_url.startswith(('postgres://', 'postgresql://')):
     _parsed = urlparse(_db_url)
     _db_options = {
@@ -151,10 +154,26 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 if _HAS_WHITENOISE:
+    WHITENOISE_MANIFEST_STRICT = False
     STORAGES = {
         'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
         'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
     }
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 

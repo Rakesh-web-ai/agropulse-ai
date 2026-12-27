@@ -14,6 +14,7 @@ os.environ.setdefault("LOKY_MAX_CPU_COUNT", "4")
 
 import numpy as np
 import pandas as pd
+import sklearn
 from django.conf import settings
 from sklearn.ensemble import IsolationForest
 
@@ -47,19 +48,30 @@ def _bundle_path() -> Path:
 
 
 def get_bundle(force_reload: bool = False) -> dict[str, Any]:
-    """Load and cache the trained ML bundle, auto-training if absent."""
+    """Load and cache the trained ML bundle, auto-training if absent or version-incompatible."""
     global _CACHED_BUNDLE
     with _BUNDLE_LOCK:
         if _CACHED_BUNDLE is not None and not force_reload:
             return _CACHED_BUNDLE
 
         path = _bundle_path()
-        if not path.exists():
-            _CACHED_BUNDLE = train_and_save_all(settings.BASE_DIR)
-            return _CACHED_BUNDLE
+        if path.exists():
+            try:
+                with open(path, "rb") as fh:
+                    loaded = pickle.load(fh)
+                saved_sk = loaded.get("sklearn_version")
+                if saved_sk and saved_sk != sklearn.__version__:
+                    raise ValueError(f"sklearn version mismatch: {saved_sk} != {sklearn.__version__}")
+                # Verify unpickled models actually execute predict cleanly
+                champ = loaded["models"][loaded["champion_name"]]
+                probe_df = pd.DataFrame([[90.0, 42.0, 43.0, 22.0, 82.0, 6.5, 210.0]], columns=FEATURE_COLUMNS)
+                champ.predict(probe_df)
+                _CACHED_BUNDLE = loaded
+                return _CACHED_BUNDLE
+            except Exception:
+                pass
 
-        with open(path, "rb") as fh:
-            _CACHED_BUNDLE = pickle.load(fh)
+        _CACHED_BUNDLE = train_and_save_all(settings.BASE_DIR)
         return _CACHED_BUNDLE
 
 
