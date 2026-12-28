@@ -55,9 +55,56 @@
     return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   }
 
+  function syncRangeTrack(rangeEl) {
+    if (!rangeEl) return;
+    const min = parseFloat(rangeEl.min);
+    const max = parseFloat(rangeEl.max);
+    const val = parseFloat(rangeEl.value);
+    const pct = Number.isFinite(min) && Number.isFinite(max) && max > min && Number.isFinite(val)
+      ? Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100))
+      : 50;
+    rangeEl.style.setProperty("--range-pct", `${pct.toFixed(1)}%`);
+  }
+
+  function syncAllRanges() {
+    document.querySelectorAll(".ap-range").forEach(syncRangeTrack);
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(localStorage.getItem(THEME_KEY) || "dark");
     applySidebarState(localStorage.getItem(SIDEBAR_KEY) === "1");
+    syncAllRanges();
+
+    document.addEventListener("input", function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains("ap-range")) {
+        syncRangeTrack(e.target);
+      }
+    });
+
+    if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      let activeCard = null;
+      let pointerX = 0;
+      let pointerY = 0;
+      let rafPending = false;
+
+      document.addEventListener("pointermove", function (e) {
+        const card = e.target && e.target.closest ? e.target.closest(".ap-card") : null;
+        if (!card) return;
+        activeCard = card;
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(function () {
+            rafPending = false;
+            if (!activeCard) return;
+            const rect = activeCard.getBoundingClientRect();
+            activeCard.style.setProperty("--mx", `${(pointerX - rect.left).toFixed(1)}px`);
+            activeCard.style.setProperty("--my", `${(pointerY - rect.top).toFixed(1)}px`);
+          });
+        }
+      }, { passive: true });
+    }
 
     const toggleBtn = document.getElementById("themeToggleBtn");
     if (toggleBtn) {
@@ -474,6 +521,8 @@
 
   window.AgroPulse = {
     fallbackImg: FALLBACK_IMG,
+    syncRangeTrack: syncRangeTrack,
+    syncAllRanges: syncAllRanges,
     getCsrfToken: function () {
       const meta = document.querySelector('meta[name="csrf-token"]');
       if (meta && meta.content) return meta.content;

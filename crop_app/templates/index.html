@@ -6,12 +6,15 @@
 
 {% block content %}
 <!-- STUDIO FIELD BANNER -->
-<div class="project-showcase-banner mb-3 mb-md-4" style="min-height: 132px; max-height: 155px;">
+<div class="project-showcase-banner mb-3 mb-md-4" style="min-height: 165px; max-height: 195px;">
     <img src="/static/crop_app/images/project/soil_sensor.jpg" alt="Precision Soil Sensing Lab">
     <div class="project-showcase-overlay py-3 px-3 px-md-4">
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
             <div>
-                <span class="ap-badge ap-badge-emerald mb-1">Field Telemetry Workspace</span>
+                <span class="ap-badge ap-badge-emerald mb-1">
+                    <span class="ap-live-dot" style="width:6px;height:6px;"></span>
+                    Field Telemetry Workspace
+                </span>
                 <div class="fw-bold font-display fs-5">Soil Chemistry, Microclimate VPD &amp; Multi-Model Simulator</div>
             </div>
             <span class="small font-mono-num d-none d-sm-inline" style="color: #cbd5e1;">{{ champion_name }} • {{ champion_cv_pct }}% CV</span>
@@ -32,7 +35,7 @@
 </div>
 
 <!-- TOP KPI TELEMETRY STRIP -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 ap-stagger-grid">
     <div class="col-6 col-xl-3">
         <div class="ap-card ap-kpi h-100">
             <span class="ap-kpi-label">Champion Pipeline</span>
@@ -82,7 +85,10 @@
                         Adjust sliders for live simulation, or load a regional agro-climatic preset.
                     </div>
                 </div>
-                <span class="ap-badge ap-badge-cyan" id="liveSyncBadge">Live AI Sync Ready</span>
+                <span class="ap-badge ap-badge-cyan" id="liveSyncBadge">
+                    <span class="ap-live-dot" style="width:6px;height:6px;background:var(--accent-cyan);"></span>
+                    Live AI Sync Ready
+                </span>
             </div>
 
             <!-- REGIONAL QUICK PRESETS -->
@@ -375,7 +381,13 @@ function renderPreview(data) {
     if (mobMeta) {
         mobMeta.textContent = `${data.confidence_pct.toFixed(1)}% Conf • Score ${data.soil_health_score.toFixed(0)}/100`;
     }
-    document.getElementById("previewCropName").textContent = `${data.crop_info.emoji || ""} ${data.crop_info.display_name}`;
+    const cropTitleEl = document.getElementById("previewCropName");
+    if (cropTitleEl) {
+        cropTitleEl.textContent = `${data.crop_info.emoji || ""} ${data.crop_info.display_name}`;
+        cropTitleEl.classList.remove("ap-value-flash");
+        void cropTitleEl.offsetWidth;
+        cropTitleEl.classList.add("ap-value-flash");
+    }
     document.getElementById("previewSciName").textContent =
         `${data.crop_info.scientific_name || ""} • ${data.crop_info.category}`;
     document.getElementById("previewModelTag").textContent = data.model_used;
@@ -540,6 +552,7 @@ function applyPreset(presetId, btnEl) {
         if (numEl) numEl.value = val;
         if (rangeEl) rangeEl.value = val;
     }
+    window.AgroPulse?.syncAllRanges?.();
     runLiveSimulation();
 }
 
@@ -559,6 +572,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const v = parseFloat(numEl.value);
             if (Number.isFinite(v)) {
                 rangeEl.value = Math.min(f.max, Math.max(f.min, v));
+                window.AgroPulse?.syncRangeTrack?.(rangeEl);
             }
             scheduleLiveSimulation();
         });
@@ -590,6 +604,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (numEl) numEl.value = v;
             if (rangeEl) rangeEl.value = v;
         });
+        window.AgroPulse?.syncAllRanges?.();
         runLiveSimulation();
     };
 });
