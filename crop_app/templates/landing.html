@@ -58,17 +58,25 @@
     <div class="d-flex align-items-center gap-2">
         <form action="{% url 'demo_login' %}" method="post" class="d-inline">
             {% csrf_token %}
-            <button type="submit" class="btn-ap-primary btn-sm">Launch Live Demo</button>
+            <button type="submit" class="btn-ap-primary btn-sm">Launch Demo</button>
         </form>
         <a href="{% url 'register' %}" class="btn-ap-ghost btn-sm d-none d-sm-inline-flex">Free Account</a>
     </div>
 </header>
 
-<main class="container py-5" style="max-width: 1240px;">
+<!-- MOBILE QUICK NAVIGATION STRIP -->
+<div class="d-flex d-md-none gap-2 px-3 py-2 overflow-x-auto border-bottom" style="border-color: var(--border-subtle) !important; background: var(--bg-elevated); white-space: nowrap;">
+    <a href="{% url 'crop_encyclopedia' %}" class="ap-badge ap-badge-emerald">22 Crops</a>
+    <a href="{% url 'model_observatory' %}" class="ap-badge ap-badge-cyan">ML Benchmarks</a>
+    <a href="{% url 'login' %}" class="ap-badge ap-badge-neutral">Sign In</a>
+    <a href="{% url 'register' %}" class="ap-badge ap-badge-neutral">Create Account</a>
+</div>
+
+<main class="container py-4 py-md-5" style="max-width: 1240px;">
     <!-- HERO -->
-    <section class="ap-card ap-card-glow p-4 p-md-5 mb-5">
+    <section class="ap-card ap-card-glow p-3 p-md-5 mb-4 mb-md-5">
         <div class="row g-4 align-items-center">
-            <div class="col-lg-7">
+            <div class="col-lg-6">
                 <span class="ap-badge ap-badge-emerald mb-3">Explainable Multi-Model Agronomy Platform</span>
                 <h1 class="display-5 fw-bold font-display mb-3" style="line-height: 1.12;">
                     Precision Crop Intelligence Backed by 8 ML Pipelines.
@@ -77,8 +85,8 @@
                     Analyze soil Nitrogen, Phosphorus, Potassium, pH, temperature, humidity, and rainfall to uncover optimal crops,
                     counterfactual soil transitions, IsolationForest anomaly audits, microclimate VPD stress, and farm-scale fertilizer bag plans.
                 </p>
-                <div class="d-flex flex-wrap gap-2">
-                    <form action="{% url 'demo_login' %}" method="post" class="d-inline">
+                <div class="d-flex flex-column flex-sm-row flex-wrap gap-2">
+                    <form action="{% url 'demo_login' %}" method="post" class="d-grid d-sm-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn-ap-primary">Try 1-Click Live Workspace →</button>
                     </form>
@@ -86,8 +94,15 @@
                     <a href="{% url 'model_observatory' %}" class="btn-ap-ghost">Inspect ML Benchmarks</a>
                 </div>
             </div>
-            <div class="col-lg-5">
-                <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="project-showcase-banner mb-3" style="height: 220px;">
+                    <img src="{% static 'crop_app/images/project/soil_sensor.jpg' %}" alt="Smart Soil Sensor & Crop Field Diagnostics">
+                    <div class="project-showcase-overlay">
+                        <span class="ap-badge ap-badge-emerald align-self-start mb-2">Live Field Sensor &amp; XAI Engine</span>
+                        <div class="fw-bold font-display fs-5">NPK, pH &amp; Microclimate Intelligence</div>
+                    </div>
+                </div>
+                <div class="row g-2 g-md-3">
                     <div class="col-6">
                         <div class="ap-card ap-kpi">
                             <span class="ap-kpi-label">Champion 5-Fold CV</span>
@@ -99,22 +114,62 @@
                         <div class="ap-card ap-kpi">
                             <span class="ap-kpi-label">Trained Pipelines</span>
                             <span class="ap-kpi-value font-mono-num" style="color: var(--accent-cyan);">8 Models</span>
-                            <span class="ap-kpi-sub">RF, Extra Trees, LightGBM, SVM</span>
+                            <span class="ap-kpi-sub">RF, Extra Trees, LightGBM</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="ap-card ap-kpi">
-                            <span class="ap-kpi-label">Crop Knowledgebase</span>
+                            <span class="ap-kpi-label">Crop Corpus</span>
                             <span class="ap-kpi-value font-mono-num" style="color: var(--accent-amber);">{{ num_crops }} Crops</span>
-                            <span class="ap-kpi-sub">{{ dataset_rows }} field telemetry rows</span>
+                            <span class="ap-kpi-sub">{{ dataset_rows }} field vectors</span>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="ap-card ap-kpi">
-                            <span class="ap-kpi-label">Enterprise Exports</span>
+                            <span class="ap-kpi-label">Bulk &amp; PDF</span>
                             <span class="ap-kpi-value font-mono-num">CSV + XLSX</span>
-                            <span class="ap-kpi-sub">Batch 2,000 plots + PDF reports</span>
+                            <span class="ap-kpi-sub">2,000 plots + PDF reports</span>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRECISION AGRONOMY IN ACTION (PROJECT PHOTOGRAPHY GALLERY) -->
+    <section class="mb-4 mb-md-5">
+        <div class="mb-3">
+            <h2 class="h4 fw-bold mb-1">Precision Agronomy Capabilities</h2>
+            <div class="small" style="color: var(--text-secondary);">Built for real-world soil labs, regional field planning, and agronomic advisories</div>
+        </div>
+        <div class="row g-3 g-md-4">
+            <div class="col-md-4">
+                <div class="project-showcase-banner h-100" style="min-height: 215px;">
+                    <img src="{% static 'crop_app/images/project/soil_sensor.jpg' %}" alt="Soil Chemistry & Sensor Probe" loading="lazy">
+                    <div class="project-showcase-overlay">
+                        <span class="ap-badge ap-badge-emerald align-self-start mb-1">Soil Diagnostics</span>
+                        <div class="fw-bold">NPK, pH Lockup &amp; Anomaly AI</div>
+                        <div class="small" style="color: #cbd5e1;">IsolationForest realism checks &amp; 50-kg fertilizer bag sizing.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="project-showcase-banner h-100" style="min-height: 215px;">
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Agricultural_drone_spraying_on_paddy_field.jpg?width=1000" onerror="this.onerror=null;this.src='/static/crop_app/images/project/soil_sensor.jpg';" alt="Agricultural Drone over Paddy Field" loading="lazy">
+                    <div class="project-showcase-overlay">
+                        <span class="ap-badge ap-badge-cyan align-self-start mb-1">Microclimate &amp; AI Copilot</span>
+                        <div class="fw-bold">Counterfactual Crop Switching</div>
+                        <div class="small" style="color: #cbd5e1;">Tetens VPD telemetry &amp; minimum nutrient shift solver.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="project-showcase-banner h-100" style="min-height: 215px;">
+                    <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Sunset_and_Wheat_Field.jpg?width=1000" onerror="this.onerror=null;this.src='/static/crop_app/images/project/soil_sensor.jpg';" alt="Sunlit Agricultural Harvest Field" loading="lazy">
+                    <div class="project-showcase-overlay">
+                        <span class="ap-badge ap-badge-amber align-self-start mb-1">Batch &amp; Yield Planning</span>
+                        <div class="fw-bold">2,000-Plot Batch CSV &amp; XLSX</div>
+                        <div class="small" style="color: #cbd5e1;">Scale yield projections, rotations &amp; printable PDF certificates.</div>
                     </div>
                 </div>
             </div>

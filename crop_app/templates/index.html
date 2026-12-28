@@ -5,6 +5,32 @@
 {% block page_subtitle %}Real-time soil chemistry simulation, multi-model consensus &amp; XAI advisory{% endblock %}
 
 {% block content %}
+<!-- STUDIO FIELD BANNER -->
+<div class="project-showcase-banner mb-3 mb-md-4" style="min-height: 132px; max-height: 155px;">
+    <img src="/static/crop_app/images/project/soil_sensor.jpg" alt="Precision Soil Sensing Lab">
+    <div class="project-showcase-overlay py-3 px-3 px-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+            <div>
+                <span class="ap-badge ap-badge-emerald mb-1">Field Telemetry Workspace</span>
+                <div class="fw-bold font-display fs-5">Soil Chemistry, Microclimate VPD &amp; Multi-Model Simulator</div>
+            </div>
+            <span class="small font-mono-num d-none d-sm-inline" style="color: #cbd5e1;">{{ champion_name }} • {{ champion_cv_pct }}% CV</span>
+        </div>
+    </div>
+</div>
+
+<!-- MOBILE STICKY LIVE PREVIEW BAR (INSTANT FEEDBACK WHILE ADJUSTING SLIDERS ON PHONES) -->
+<div class="mobile-sticky-pill d-flex d-lg-none align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+        <img id="mobilePreviewImg" src="/static/crop_app/images/crops/fallback.svg" onerror="this.onerror=null;this.src='/static/crop_app/images/crops/fallback.svg';" alt="Predicted crop" class="crop-thumb-sm" style="width:34px;height:34px;">
+        <div class="min-w-0">
+            <div class="fw-bold text-truncate small" id="mobilePreviewName">Analyzing...</div>
+            <div class="font-mono-num" style="font-size: 0.72rem; color: var(--accent-bright);" id="mobilePreviewMeta">—% Conf • Score —</div>
+        </div>
+    </div>
+    <a href="#livePreviewCard" class="btn-ap-ghost btn-sm py-1 px-2 flex-shrink-0" style="font-size: 0.74rem;">Details ↓</a>
+</div>
+
 <!-- TOP KPI TELEMETRY STRIP -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
@@ -66,7 +92,7 @@
                 </div>
                 <div class="row g-2">
                     {% for preset in presets %}
-                    <div class="col-sm-6 col-md-4">
+                    <div class="col-6 col-md-4">
                         <button type="button"
                                 class="ap-preset-chip w-100"
                                 data-preset-id="{{ preset.id }}"
@@ -336,6 +362,18 @@ function renderPreview(data) {
     if (imgEl && data.crop_info.image_url) {
         imgEl.src = data.crop_info.image_url;
         imgEl.alt = data.crop_info.display_name;
+    }
+    const mobImg = document.getElementById("mobilePreviewImg");
+    if (mobImg && data.crop_info.image_url) {
+        mobImg.src = data.crop_info.image_url;
+    }
+    const mobName = document.getElementById("mobilePreviewName");
+    if (mobName) {
+        mobName.textContent = `${data.crop_info.emoji || ""} ${data.crop_info.display_name}`;
+    }
+    const mobMeta = document.getElementById("mobilePreviewMeta");
+    if (mobMeta) {
+        mobMeta.textContent = `${data.confidence_pct.toFixed(1)}% Conf • Score ${data.soil_health_score.toFixed(0)}/100`;
     }
     document.getElementById("previewCropName").textContent = `${data.crop_info.emoji || ""} ${data.crop_info.display_name}`;
     document.getElementById("previewSciName").textContent =

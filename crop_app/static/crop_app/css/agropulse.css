@@ -5,12 +5,13 @@
 
 :root,
 [data-theme="dark"] {
-  --bg-canvas: #070b10;
-  --bg-elevated: #0d141d;
-  --bg-surface: rgba(15, 23, 34, 0.86);
-  --bg-surface-solid: #111a26;
-  --bg-subtle: rgba(148, 163, 184, 0.08);
-  --bg-hover: rgba(16, 185, 129, 0.09);
+  --bg-canvas: #060b10;
+  --bg-elevated: rgba(11, 19, 28, 0.94);
+  --bg-surface: rgba(13, 22, 33, 0.82);
+  --bg-surface-solid: #101a27;
+  --bg-subtle: rgba(148, 163, 184, 0.1);
+  --bg-hover: rgba(16, 185, 129, 0.12);
+  --bg-scrim: linear-gradient(155deg, rgba(6, 11, 16, 0.87) 0%, rgba(7, 21, 24, 0.83) 52%, rgba(5, 10, 15, 0.93) 100%);
 
   --border-subtle: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(148, 163, 184, 0.26);
@@ -41,12 +42,13 @@
 }
 
 [data-theme="light"] {
-  --bg-canvas: #f4f7f5;
-  --bg-elevated: #ffffff;
-  --bg-surface: rgba(255, 255, 255, 0.94);
+  --bg-canvas: #f2f7f4;
+  --bg-elevated: rgba(255, 255, 255, 0.95);
+  --bg-surface: rgba(255, 255, 255, 0.9);
   --bg-surface-solid: #ffffff;
-  --bg-subtle: rgba(15, 23, 42, 0.045);
-  --bg-hover: rgba(5, 150, 105, 0.08);
+  --bg-subtle: rgba(15, 23, 42, 0.055);
+  --bg-hover: rgba(5, 150, 105, 0.09);
+  --bg-scrim: linear-gradient(155deg, rgba(242, 247, 244, 0.91) 0%, rgba(236, 248, 243, 0.88) 55%, rgba(244, 247, 245, 0.94) 100%);
 
   --border-subtle: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.18);
@@ -102,15 +104,37 @@ body {
   overflow-x: clip;
 }
 
-/* Topographical atmospheric backdrop */
+/* Layered Precision Agronomy Photography & Atmospheric Canvas */
 body.app-shell-body {
+  position: relative;
+  background-color: var(--bg-canvas);
+}
+
+body.app-shell-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Terraced_fields_Sa_Pa_Vietnam.JPG?width=1600") center center / cover no-repeat,
+    url("/static/crop_app/images/project/soil_sensor.jpg") center center / cover no-repeat;
+  transform: scale(1.02);
+}
+
+body.app-shell-body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.11), transparent 36%),
-    radial-gradient(circle at 88% 16%, rgba(56, 189, 248, 0.08), transparent 34%),
+    radial-gradient(circle at 14% 12%, rgba(16, 185, 129, 0.16), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.12), transparent 36%),
+    var(--bg-scrim),
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-  background-attachment: fixed;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -283,29 +307,117 @@ a {
 }
 
 .agro-topbar {
-  height: 64px;
-  padding: 0 1.65rem;
+  min-height: 62px;
+  padding: 0.55rem 1.5rem;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(7, 11, 16, 0.62);
-  backdrop-filter: blur(14px);
+  background: rgba(7, 11, 16, 0.72);
+  backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   position: sticky;
   top: 0;
   z-index: 1010;
 }
 
 [data-theme="light"] .agro-topbar {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
 }
 
 .agro-content {
-  padding: 1.65rem;
+  padding: 1.5rem;
   max-width: 1460px;
   width: 100%;
   margin: 0 auto;
+}
+
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+}
+
+.display-5 {
+  font-size: clamp(1.7rem, 4.4vw, 2.95rem);
+}
+
+/* Mobile Sticky Studio Preview Pill & Bottom App Bar */
+.mobile-sticky-pill {
+  position: sticky;
+  top: 66px;
+  z-index: 990;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-accent);
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+  box-shadow: var(--shadow-md);
+}
+
+.mobile-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1040;
+  height: calc(62px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-elevated);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.mobile-bottom-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  min-width: 56px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-bottom-link svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mobile-bottom-link.active {
+  color: var(--accent-bright);
+  background: var(--bg-hover);
+}
+
+.project-showcase-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border-accent);
+  min-height: 190px;
+  background: var(--bg-elevated);
+}
+
+.project-showcase-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.project-showcase-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(6, 11, 16, 0.92) 10%, rgba(6, 11, 16, 0.35) 65%, rgba(6, 11, 16, 0.15) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.15rem;
+  color: #f8fafc;
 }
 
 /* Premium Cards & Surfaces */
@@ -676,18 +788,17 @@ a {
   flex-direction: column;
   justify-content: space-between;
   background:
-    radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.22), transparent 45%),
-    radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.16), transparent 42%),
-    #060a0f;
+    linear-gradient(150deg, rgba(6, 13, 18, 0.86) 0%, rgba(7, 22, 26, 0.82) 55%, rgba(5, 10, 15, 0.92) 100%),
+    url("https://commons.wikimedia.org/wiki/Special:FilePath/Sunset_and_Wheat_Field.jpg?width=1400") center center / cover no-repeat;
   border-right: 1px solid var(--border-subtle);
   color: #f1f5f9;
 }
 
 .auth-form-pane {
-  padding: 2.5rem 2rem;
+  padding: 2rem 1.25rem;
   display: grid;
   place-items: center;
-  background: var(--bg-canvas);
+  background: transparent;
 }
 
 /* Desktop Hideable Sidebar */
@@ -1020,8 +1131,19 @@ a {
     display: inline-flex;
   }
 
+  .agro-topbar {
+    padding: 0.55rem 0.9rem;
+  }
+
   .agro-content {
-    padding: 1.1rem;
+    padding: 0.95rem 0.85rem calc(5.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .copilot-launcher {
+    right: 0.85rem;
+    bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.58rem 0.95rem;
+    font-size: 0.82rem;
   }
 
   .auth-split {
@@ -1030,6 +1152,41 @@ a {
 
   .auth-hero-pane {
     display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .copilot-drawer,
+  .copilot-drawer.expanded {
+    left: 0.45rem;
+    right: 0.45rem;
+    bottom: 0.45rem;
+    width: auto;
+    height: calc(100dvh - 0.9rem);
+    border-radius: 18px;
+    z-index: 1085;
+  }
+
+  .ap-range {
+    height: 8px;
+    touch-action: pan-y;
+  }
+
+  .ap-range::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  .ap-kpi {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .ap-kpi-value {
+    font-size: 1.32rem;
+  }
+
+  .crop-hero-banner {
+    height: 155px;
   }
 }
 

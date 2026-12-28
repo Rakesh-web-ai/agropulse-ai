@@ -49,6 +49,8 @@ class AgroPulsePlatformTests(TestCase):
         self.assertEqual(landing.status_code, 200)
         self.assertContains(landing, "application/ld+json")
         self.assertContains(landing, 'meta name="description"')
+        self.assertContains(landing, "soil_sensor.jpg")
+        self.assertContains(landing, "Agricultural_drone_spraying_on_paddy_field.jpg")
 
         for pub_name in ["crop_encyclopedia", "model_observatory"]:
             pub_resp = self.client.get(reverse(pub_name))
@@ -237,6 +239,8 @@ class AgroPulsePlatformTests(TestCase):
             self.assertEqual(resp.status_code, 200, f"{view_name} failed")
             if view_name == "home":
                 self.assertContains(resp, "sidebarCollapseBtn")
+                self.assertContains(resp, "mobile-bottom-nav")
+                self.assertContains(resp, "mobilePreviewName")
                 self.assertContains(resp, "aiCopilotDrawer")
                 self.assertContains(resp, "aiCopilotExpand")
                 self.assertContains(resp, "aiCopilotExport")
